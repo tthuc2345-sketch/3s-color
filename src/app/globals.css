@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #eef3ff;
+  --color-navy-100: #dbe4fb;
+  --color-navy-200: #b6c7f2;
+  --color-navy-300: #8aa3e3;
+  --color-navy-400: #5677c9;
+  --color-navy-500: #2f53ac;
+  --color-navy-600: #1f3e8c;
+  --color-navy-700: #18306e;
+  --color-navy-800: #12255a;
+  --color-navy-900: #0b1f4b;
+  --color-navy-950: #071433;
+  --color-accent: #38bdf8;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* Lớp tiện ích dùng chung (Tailwind v4 @utility – vẫn ghi đè được bằng class khác như px-3, py-1.5) */
+@utility container-x {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-navy-900 text-white shadow-sm hover:-translate-y-0.5 hover:bg-navy-700 hover:shadow-lg;
+}
+@utility btn-outline {
+  @apply btn border border-navy-900 text-navy-900 hover:bg-navy-900 hover:text-white;
+}
+@utility btn-ghost {
+  @apply btn text-navy-900 hover:bg-navy-50;
+}
+@utility btn-danger {
+  @apply btn bg-rose-600 text-white hover:bg-rose-700;
+}
+@utility input {
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-navy-500 focus:ring-4 focus:ring-navy-100;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
+}
+@utility card {
+  @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+}
+@utility section-title {
+  @apply text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+@utility table-x {
+  @apply w-full text-left text-sm;
+  & th {
+    @apply border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  & td {
+    @apply border-b border-slate-100 px-3 py-2.5 align-middle;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.6s ease both;
+}

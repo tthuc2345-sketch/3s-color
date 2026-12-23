@@ -1,0 +1,10 @@
+-- Gắn ảnh mẫu cho 9 danh mục thiết kế
+UPDATE "Category" SET image = '/categories/thiet-ke-backdrop.webp' WHERE slug = 'thiet-ke-backdrop';
+UPDATE "Category" SET image = '/categories/thiet-ke-banner.webp' WHERE slug = 'thiet-ke-banner';
+UPDATE "Category" SET image = '/categories/thiet-ke-bao-bi.webp' WHERE slug = 'thiet-ke-bao-bi';
+UPDATE "Category" SET image = '/categories/thiet-ke-catalogue.webp' WHERE slug = 'thiet-ke-catalogue';
+UPDATE "Category" SET image = '/categories/thiet-ke-logo.webp' WHERE slug = 'thiet-ke-logo';
+UPDATE "Category" SET image = '/categories/thiet-ke-menu.webp' WHERE slug = 'thiet-ke-menu';
+UPDATE "Category" SET image = '/categories/thiet-ke-name-card.webp' WHERE slug = 'thiet-ke-name-card';
+UPDATE "Category" SET image = '/categories/thiet-ke-poster.webp' WHERE slug = 'thiet-ke-poster';
+UPDATE "Category" SET image = '/categories/thiet-ke-tem-nhan-sticker.webp' WHERE slug = 'thiet-ke-tem-nhan-sticker';

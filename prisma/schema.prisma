@@ -1,0 +1,416 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  EDITOR
+  SALES
+  DESIGNER
+  PRODUCTION
+  WAREHOUSE
+  ACCOUNTANT
+  MANAGER
+  ADMIN
+}
+
+enum CategoryType {
+  DESIGN
+  PRINT
+  TEMPLATE
+}
+
+enum PricingMode {
+  FIXED
+  AREA
+  UNIT
+}
+
+enum FileKind {
+  TEMPLATE_SOURCE
+  CUSTOMER_UPLOAD
+  DELIVERY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  DESIGNING
+  PROOFING
+  PRINTING
+  FINISHING
+  SHIPPING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+enum RequestStatus {
+  NEW
+  PROCESSING
+  QUOTED
+  DONE
+  CANCELLED
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  phone        String?
+  address      String?
+  role         Role            @default(CUSTOMER)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  orders       Order[]         @relation("CustomerOrders")
+  assigned     Order[]         @relation("AssignedOrders")
+  payments     OrderPayment[]
+  movements    StockMovement[]
+  cashEntries  CashEntry[]
+  files        FileAsset[]     @relation("UploadedBy")
+  grants       DownloadGrant[]
+  requests     DesignRequest[]
+}
+
+model Category {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  type        CategoryType
+  description String?
+  image       String?
+  sortOrder   Int          @default(0)
+  isActive    Boolean      @default(true)
+  products    Product[]
+  createdAt   DateTime     @default(now())
+}
+
+model Product {
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  sku           String?           @unique
+  categoryId    String
+  category      Category          @relation(fields: [categoryId], references: [id])
+  shortDesc     String?
+  description   String?
+  pricingMode   PricingMode       @default(FIXED)
+  basePrice     Int               @default(0)
+  defaultWidth  Int?
+  defaultHeight Int?
+  sizeLabel     String?
+  tags          String[]
+  isFeatured    Boolean           @default(false)
+  isActive      Boolean           @default(true)
+  allowUpload   Boolean           @default(true)
+  images        ProductImage[]
+  materials     ProductMaterial[]
+  sourceFiles   FileAsset[]       @relation("ProductFiles")
+  orderItems    OrderItem[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([categoryId])
+  @@index([isActive, isFeatured])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+}
+
+model Material {
+  id           String            @id @default(cuid())
+  name         String
+  description  String?
+  pricePerM2   Int               @default(0)
+  pricePerUnit Int               @default(0)
+  minPrice     Int               @default(0)
+  isActive     Boolean           @default(true)
+  sortOrder    Int               @default(0)
+  products     ProductMaterial[]
+}
+
+model ProductMaterial {
+  productId  String
+  materialId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@id([productId, materialId])
+}
+
+model QuantityTier {
+  id              String @id @default(cuid())
+  minQty          Int    @unique
+  discountPercent Int
+}
+
+model FileAsset {
+  id           String          @id @default(cuid())
+  kind         FileKind
+  storageKey   String          @unique
+  originalName String
+  mimeType     String
+  size         Int
+  uploadedById String?
+  uploadedBy   User?           @relation("UploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  productId    String?
+  product      Product?        @relation("ProductFiles", fields: [productId], references: [id], onDelete: SetNull)
+  orderItems   OrderItem[]
+  grants       DownloadGrant[]
+  requests     DesignRequest[]
+  createdAt    DateTime        @default(now())
+}
+
+model DownloadGrant {
+  id        String    @id @default(cuid())
+  userId    String
+  fileId    String
+  orderId   String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  file      FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, fileId])
+}
+
+model Order {
+  id            String           @id @default(cuid())
+  code          String           @unique
+  userId        String
+  user          User             @relation("CustomerOrders", fields: [userId], references: [id])
+  status        OrderStatus      @default(PENDING)
+  dueDate       DateTime?
+  paidAmount    Int              @default(0)
+  assigneeId    String?
+  assignee      User?            @relation("AssignedOrders", fields: [assigneeId], references: [id], onDelete: SetNull)
+  payments      OrderPayment[]
+  movements     StockMovement[]
+  cashEntries   CashEntry[]
+  paymentMethod PaymentMethod    @default(COD)
+  paymentStatus PaymentStatus    @default(UNPAID)
+  subtotal      Int
+  discount      Int              @default(0)
+  shippingFee   Int              @default(0)
+  total         Int
+  couponCode    String?
+  customerName  String
+  phone         String
+  email         String
+  address       String
+  note          String?
+  items         OrderItem[]
+  logs          OrderStatusLog[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([status])
+  @@index([dueDate])
+}
+
+/// Mỗi lần thu tiền (đặt cọc, thanh toán nốt) hoặc hoàn tiền (số âm)
+model OrderPayment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount      Int
+  method      PaymentMethod
+  note        String?
+  createdById String?
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName  String
+  materialName String?
+  width        Int?
+  height       Int?
+  quantity     Int
+  unitPrice    Int
+  lineTotal    Int
+  note         String?
+  uploadId     String?
+  upload       FileAsset? @relation(fields: [uploadId], references: [id], onDelete: SetNull)
+}
+
+model OrderStatusLog {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+model Coupon {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  type      CouponType
+  value     Int
+  minOrder  Int        @default(0)
+  maxUses   Int?
+  usedCount Int        @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+}
+
+model DesignRequest {
+  id          String        @id @default(cuid())
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name        String
+  phone       String
+  email       String?
+  service     String
+  description String
+  budget      String?
+  deadline    String?
+  fileId      String?
+  file        FileAsset?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  status      RequestStatus @default(NEW)
+  adminNote   String?
+  createdAt   DateTime      @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Banner {
+  id        String  @id @default(cuid())
+  badge     String?
+  title     String
+  subtitle  String?
+  features  String[] @default([])
+  note      String?
+  image     String
+  link      String?
+  cta       String?
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+}
+
+// ---------- Kho vật tư ----------
+enum StockType {
+  IN // nhập kho
+  OUT // xuất kho cho sản xuất
+  ADJUST // kiểm kê, điều chỉnh
+}
+
+model Supply {
+  id          String          @id @default(cuid())
+  name        String
+  sku         String?         @unique
+  group       String // Giấy, Decal, Bạt, Mực in, Màng cán, Phụ kiện, Khác
+  unit        String // tờ, m², cuộn, lít, hộp…
+  quantity    Float           @default(0)
+  minQuantity Float           @default(0) // dưới mức này thì cảnh báo sắp hết
+  costPrice   Int             @default(0) // giá vốn bình quân / đơn vị
+  supplier    String?
+  note        String?
+  isActive    Boolean         @default(true)
+  movements   StockMovement[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([group])
+}
+
+model StockMovement {
+  id           String     @id @default(cuid())
+  supplyId     String
+  supply       Supply     @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  type         StockType
+  quantity     Float // luôn > 0 với IN/OUT; ADJUST: chênh lệch (+/-)
+  unitCost     Int        @default(0)
+  balanceAfter Float
+  orderId      String?
+  order        Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  note         String?
+  createdById  String?
+  createdBy    User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  cashEntry    CashEntry?
+  createdAt    DateTime   @default(now())
+
+  @@index([supplyId, createdAt])
+  @@index([orderId])
+}
+
+// ---------- Sổ thu chi (ngoài tiền thu từ đơn hàng) ----------
+enum CashType {
+  INCOME
+  EXPENSE
+}
+
+model CashEntry {
+  id          String         @id @default(cuid())
+  type        CashType
+  category    String
+  amount      Int // luôn > 0
+  date        DateTime
+  method      PaymentMethod  @default(BANK_TRANSFER)
+  note        String?
+  orderId     String? // chi phí gắn với một đơn (vd: gia công thuê ngoài)
+  order       Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  movementId  String?        @unique // tự sinh khi nhập kho có ghi sổ chi
+  movement    StockMovement? @relation(fields: [movementId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy   User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+
+  @@index([date])
+  @@index([type, date])
+  @@index([orderId])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
